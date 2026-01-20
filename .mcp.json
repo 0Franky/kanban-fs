@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "kanban-ai": {
+      "command": "node",
+      "args": ["./kanban-ai-mcp/dist/index.js"],
+      "env": {
+        "KANBAN_DIR": "./.kanban-ai"
+      }
+    }
+  }
+}

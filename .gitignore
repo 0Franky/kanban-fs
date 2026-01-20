@@ -1,0 +1,49 @@
+# AI Agent Configuration (contains local paths)
+.gemini/
+GEMINI.md
+.claude/
+.cursor/
+CURSOR.md
+.codex/
+CODEX.md
+
+# User Data (contains personal configs and data)
+.kanban-ai/
+
+# Flutter/Dart
+kanban-ai-app/.dart_tool/
+kanban-ai-app/build/
+kanban-ai-app/.packages
+kanban-ai-app/.flutter-plugins
+kanban-ai-app/.flutter-plugins-dependencies
+kanban-ai-app/.pub-cache/
+kanban-ai-app/.pub/
+kanban-ai-app/*.iml
+kanban-ai-app/.idea/
+kanban-ai-app/*.lock
+*.freezed.dart.bak
+*.g.dart.bak
+
+# Node.js
+kanban-ai-mcp/node_modules/
+kanban-ai-mcp/dist/
+kanban-ai-mcp/.env
+kanban-ai-mcp/.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+nul
+
+# IDE
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
