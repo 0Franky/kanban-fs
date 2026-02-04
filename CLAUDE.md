@@ -110,6 +110,30 @@ test/
 └── e2e/              # End-to-end workflow tests
 ```
 
+## ⚠️ REQUISITO CRITICO: Terminale Interattivo
+
+**L'app Flutter DEVE avere un terminale INTERATTIVO per Claude CLI.**
+
+L'utente deve poter:
+1. Vedere un terminale embedded nell'app Flutter
+2. Digitare comandi/prompt direttamente nel terminale
+3. Interagire con Claude in modalità AGENTICA (non one-shot)
+4. Vedere le risposte in tempo reale (streaming)
+
+**NON PROPORRE:**
+- Chiamate API one-shot (`claude -p "prompt"`)
+- Soluzioni non interattive
+- Workaround che non permettono input utente in tempo reale
+
+**PROBLEMI NOTI su Windows:**
+- `flutter_pty` crasha in DEBUG mode (funziona solo in RELEASE)
+- Vedi: https://github.com/TerminalStudio/pty
+
+**FILE RILEVANTI:**
+- `lib/widgets/terminal_widget.dart` - Widget terminale principale
+- `lib/screens/terminal_test_screen.dart` - Schermata di test PTY
+- `lib/services/terminal_service.dart` - Servizio gestione terminale
+
 ## Directives
 
 ### No Self-References
