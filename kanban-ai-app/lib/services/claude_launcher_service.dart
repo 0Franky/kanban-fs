@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:process_run/process_run.dart';
+import 'logging_service.dart';
 
 /// Result of a Claude Code execution
 class ClaudeExecutionResult {
@@ -22,6 +23,14 @@ class ClaudeExecutionResult {
 
 /// Service for launching Claude Code to execute tasks
 class ClaudeLauncherService {
+  final ScopedLogger _log = Log.scope('Claude');
+
+  /// Path to the MCP configuration file (e.g., kanban-ai/.mcp.json)
+  /// When set, Claude will load MCP servers from this config
+  String? mcpConfigPath;
+
+  ClaudeLauncherService({this.mcpConfigPath});
+
   /// Check if Claude Code is installed
   Future<bool> isClaudeInstalled() async {
     try {
@@ -57,13 +66,26 @@ class ClaudeLauncherService {
     Duration timeout = const Duration(minutes: 30),
   }) async {
     final startTime = DateTime.now();
+    _log.info('Executing task', context: {
+      'workingDirectory': workingDirectory,
+      'promptLength': prompt.length,
+      'timeout': timeout.inSeconds,
+    });
 
     try {
       // Build the command arguments
       final args = <String>['--print'];
 
+      // Add MCP config if available (enables kanban_* tools)
+      if (mcpConfigPath != null) {
+        args.addAll(['--mcp-config', mcpConfigPath!]);
+        _log.debug('Using MCP config', context: {'path': mcpConfigPath});
+      }
+
       // Add the prompt
       args.add(prompt);
+
+      _log.debug('Running Claude CLI', context: {'args': args.length, 'hasMcp': mcpConfigPath != null});
 
       // Run Claude Code
       final result = await Process.run(
@@ -76,16 +98,33 @@ class ClaudeLauncherService {
       });
 
       final duration = DateTime.now().difference(startTime);
+      final stdout = result.stdout.toString();
+      final stderr = result.stderr.toString();
+
+      _log.info('Execution complete', context: {
+        'exitCode': result.exitCode,
+        'durationMs': duration.inMilliseconds,
+        'stdoutLength': stdout.length,
+        'stderrLength': stderr.length,
+      });
+
+      if (stdout.isNotEmpty) {
+        _log.debug('stdout: ${stdout.substring(0, stdout.length.clamp(0, 500))}');
+      }
+      if (stderr.isNotEmpty) {
+        _log.warning('stderr: ${stderr.substring(0, stderr.length.clamp(0, 500))}');
+      }
 
       return ClaudeExecutionResult(
         success: result.exitCode == 0,
-        output: result.stdout.toString(),
-        error: result.stderr.toString().isEmpty ? null : result.stderr.toString(),
+        output: stdout,
+        error: stderr.isEmpty ? null : stderr,
         exitCode: result.exitCode,
         duration: duration,
       );
     } on TimeoutException catch (e) {
       final duration = DateTime.now().difference(startTime);
+      _log.error('Execution timed out', error: e);
       return ClaudeExecutionResult(
         success: false,
         output: '',
@@ -93,8 +132,9 @@ class ClaudeLauncherService {
         exitCode: -1,
         duration: duration,
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
       final duration = DateTime.now().difference(startTime);
+      _log.error('Failed to execute Claude', error: e, stackTrace: stackTrace);
       return ClaudeExecutionResult(
         success: false,
         output: '',
@@ -112,6 +152,11 @@ class ClaudeLauncherService {
     required String problemJson,
     Duration timeout = const Duration(minutes: 10),
   }) async {
+    _log.info('Starting problem analysis', context: {
+      'problemId': problemId,
+      'workingDirectory': workingDirectory,
+    });
+
     final prompt = '''
 You are analyzing a problem for the Kanban-FS system.
 Read the problem details and analyze the codebase to:
@@ -131,11 +176,19 @@ Use the MCP tools (kanban_*) to:
 Start by reading the relevant files and then create the issues and tasks.
 ''';
 
-    return executeTask(
+    final result = await executeTask(
       workingDirectory: workingDirectory,
       prompt: prompt,
       timeout: timeout,
     );
+
+    _log.info('Problem analysis complete', context: {
+      'problemId': problemId,
+      'success': result.success,
+      'exitCode': result.exitCode,
+    });
+
+    return result;
   }
 
   /// Execute a specific task
@@ -174,9 +227,15 @@ Execute the task now.
     required String workingDirectory,
     required String prompt,
   }) async* {
+    final args = <String>['--print'];
+    if (mcpConfigPath != null) {
+      args.addAll(['--mcp-config', mcpConfigPath!]);
+    }
+    args.add(prompt);
+
     final process = await Process.start(
       'claude',
-      ['--print', prompt],
+      args,
       workingDirectory: workingDirectory,
       runInShell: true,
     );

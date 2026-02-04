@@ -1,37 +1,63 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/models.dart';
+import 'logging_service.dart';
 
 /// Service for communicating with the RAG HTTP API
 class RagService {
   final String baseUrl;
   final http.Client _client;
+  late final ScopedLogger _log = Log.scope('RAG');
+  final bool _skipLogging;
 
   RagService({
     this.baseUrl = 'http://localhost:3333',
     http.Client? client,
-  }) : _client = client ?? http.Client();
+  }) : _client = client ?? http.Client(),
+       _skipLogging = false {
+    _log.debug('Initialized', context: {'baseUrl': baseUrl});
+  }
+
+  /// Protected constructor for testing that skips logging initialization
+  RagService.forTesting({
+    required this.baseUrl,
+    http.Client? client,
+  }) : _client = client ?? http.Client(),
+       _skipLogging = true;
 
   /// Get RAG system status
   Future<RagSystemStatus> getStatus() async {
-    final response = await _client.get(
-      Uri.parse('$baseUrl/api/rag/status'),
-    );
+    _log.debug('Getting status...');
+    try {
+      final response = await _client.get(
+        Uri.parse('$baseUrl/api/rag/status'),
+      );
 
-    if (response.statusCode != 200) {
-      throw RagServiceException('Failed to get status: ${response.body}');
+      if (response.statusCode != 200) {
+        _log.error('Failed to get status', context: {'statusCode': response.statusCode});
+        throw RagServiceException('Failed to get status: ${response.body}');
+      }
+
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final status = RagSystemStatus(
+        enabled: json['enabled'] as bool? ?? false,
+        embeddingConnected: (json['embedding'] as Map<String, dynamic>?)?['connected'] as bool? ?? false,
+        embeddingModel: (json['embedding'] as Map<String, dynamic>?)?['model'] as String? ?? 'unknown',
+        embeddingError: (json['embedding'] as Map<String, dynamic>?)?['error'] as String?,
+        vectorDbConnected: (json['vectorDb'] as Map<String, dynamic>?)?['connected'] as bool? ?? false,
+        vectorDbUrl: (json['vectorDb'] as Map<String, dynamic>?)?['url'] as String? ?? 'unknown',
+        vectorDbError: (json['vectorDb'] as Map<String, dynamic>?)?['error'] as String?,
+      );
+      _log.info('Status retrieved', context: {
+        'enabled': status.enabled,
+        'embeddingConnected': status.embeddingConnected,
+        'vectorDbConnected': status.vectorDbConnected,
+      });
+      return status;
+    } catch (e, stackTrace) {
+      _log.error('Error getting status', error: e, stackTrace: stackTrace);
+      rethrow;
     }
-
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    return RagSystemStatus(
-      enabled: json['enabled'] as bool? ?? false,
-      embeddingConnected: (json['embedding'] as Map<String, dynamic>?)?['connected'] as bool? ?? false,
-      embeddingModel: (json['embedding'] as Map<String, dynamic>?)?['model'] as String? ?? 'unknown',
-      embeddingError: (json['embedding'] as Map<String, dynamic>?)?['error'] as String?,
-      vectorDbConnected: (json['vectorDb'] as Map<String, dynamic>?)?['connected'] as bool? ?? false,
-      vectorDbUrl: (json['vectorDb'] as Map<String, dynamic>?)?['url'] as String? ?? 'unknown',
-      vectorDbError: (json['vectorDb'] as Map<String, dynamic>?)?['error'] as String?,
-    );
   }
 
   /// Search code using natural language
@@ -44,35 +70,48 @@ class RagService {
     List<String>? filterLanguages,
     List<String>? filterTags,
   }) async {
-    final body = <String, dynamic>{
-      'query': query,
-      if (collections != null) 'collections': collections,
-      if (limit != null) 'limit': limit,
-      if (minScore != null) 'min_score': minScore,
-      if (filterRepos != null) 'filter_repos': filterRepos,
-      if (filterLanguages != null) 'filter_languages': filterLanguages,
-      if (filterTags != null) 'filter_tags': filterTags,
-    };
+    _log.debug('Searching', context: {'query': query, 'limit': limit});
+    try {
+      final body = <String, dynamic>{
+        'query': query,
+        if (collections != null) 'collections': collections,
+        if (limit != null) 'limit': limit,
+        if (minScore != null) 'min_score': minScore,
+        if (filterRepos != null) 'filter_repos': filterRepos,
+        if (filterLanguages != null) 'filter_languages': filterLanguages,
+        if (filterTags != null) 'filter_tags': filterTags,
+      };
 
-    final response = await _client.post(
-      Uri.parse('$baseUrl/api/rag/search'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+      final response = await _client.post(
+        Uri.parse('$baseUrl/api/rag/search'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
 
-    if (response.statusCode != 200) {
-      throw RagServiceException('Search failed: ${response.body}');
+      if (response.statusCode != 200) {
+        _log.error('Search failed', context: {'statusCode': response.statusCode});
+        throw RagServiceException('Search failed: ${response.body}');
+      }
+
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final result = RagSearchResponse(
+        query: json['query'] as String,
+        results: (json['results'] as List<dynamic>)
+            .map((e) => _parseSearchResult(e as Map<String, dynamic>))
+            .toList(),
+        totalFound: json['totalFound'] as int,
+        searchTimeMs: json['searchTimeMs'] as int,
+      );
+      _log.info('Search complete', context: {
+        'found': result.totalFound,
+        'returned': result.results.length,
+        'timeMs': result.searchTimeMs,
+      });
+      return result;
+    } catch (e, stackTrace) {
+      _log.error('Search error', error: e, stackTrace: stackTrace);
+      rethrow;
     }
-
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    return RagSearchResponse(
-      query: json['query'] as String,
-      results: (json['results'] as List<dynamic>)
-          .map((e) => _parseSearchResult(e as Map<String, dynamic>))
-          .toList(),
-      totalFound: json['totalFound'] as int,
-      searchTimeMs: json['searchTimeMs'] as int,
-    );
   }
 
   /// Index a repository
