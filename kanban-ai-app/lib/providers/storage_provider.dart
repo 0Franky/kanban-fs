@@ -26,7 +26,12 @@ final fileWatcherProvider = Provider<FileWatcherService>((ref) {
 
 /// Provider for the Claude launcher service
 final claudeLauncherProvider = Provider<ClaudeLauncherService>((ref) {
-  return ClaudeLauncherService();
+  final kanbanDir = ref.watch(kanbanDirProvider);
+  // MCP config is at kanban-ai project root (two levels up from .kanban-ai)
+  // .kanban-ai is in kanban-ai-app, which is in kanban-ai (where .mcp.json is)
+  final projectRoot = p.dirname(p.dirname(kanbanDir));
+  final mcpConfigPath = p.join(projectRoot, '.mcp.json');
+  return ClaudeLauncherService(mcpConfigPath: mcpConfigPath);
 });
 
 /// Provider for config
