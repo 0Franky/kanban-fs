@@ -415,3 +415,92 @@ export interface IndexProgress {
   status: 'pending' | 'indexing' | 'completed' | 'error';
   error?: string;
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// TERMINAL STREAMING
+// ═══════════════════════════════════════════════════════════════════
+
+export type TerminalMode = 'native' | 'docker' | 'wsl';
+
+export interface TerminalConfig {
+  mode: TerminalMode;
+  executable?: string;         // Custom executable path
+  arguments?: string[];        // Additional arguments
+  workingDirectory?: string;   // Working directory
+  environment?: Record<string, string>; // Environment variables
+  cols?: number;               // Terminal columns (default 120)
+  rows?: number;               // Terminal rows (default 24)
+}
+
+export interface TerminalSession {
+  id: string;
+  pid: number;
+  mode: TerminalMode;
+  startedAt: string;           // ISO date
+  config: TerminalConfig;
+}
+
+// WebSocket message types
+export type TerminalMessageType =
+  | 'start'      // Client -> Server: Start terminal
+  | 'input'      // Client -> Server: User input
+  | 'resize'     // Client -> Server: Terminal resize
+  | 'kill'       // Client -> Server: Kill terminal
+  | 'output'     // Server -> Client: Terminal output
+  | 'started'    // Server -> Client: Terminal started
+  | 'exit'       // Server -> Client: Terminal exited
+  | 'error';     // Server -> Client: Error occurred
+
+export interface TerminalMessage {
+  type: TerminalMessageType;
+  sessionId?: string;
+  timestamp: string;           // ISO date
+}
+
+export interface TerminalStartRequest extends TerminalMessage {
+  type: 'start';
+  config: TerminalConfig;
+}
+
+export interface TerminalInputMessage extends TerminalMessage {
+  type: 'input';
+  sessionId: string;
+  data: string;                // User input text
+}
+
+export interface TerminalResizeMessage extends TerminalMessage {
+  type: 'resize';
+  sessionId: string;
+  cols: number;
+  rows: number;
+}
+
+export interface TerminalKillMessage extends TerminalMessage {
+  type: 'kill';
+  sessionId: string;
+}
+
+export interface TerminalOutputMessage extends TerminalMessage {
+  type: 'output';
+  sessionId: string;
+  data: string;                // Terminal output (may contain ANSI codes)
+}
+
+export interface TerminalStartedMessage extends TerminalMessage {
+  type: 'started';
+  sessionId: string;
+  session: TerminalSession;
+}
+
+export interface TerminalExitMessage extends TerminalMessage {
+  type: 'exit';
+  sessionId: string;
+  exitCode: number;
+}
+
+export interface TerminalErrorMessage extends TerminalMessage {
+  type: 'error';
+  sessionId?: string;
+  error: string;
+  code?: string;
+}

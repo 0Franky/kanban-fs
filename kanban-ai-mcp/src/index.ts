@@ -18,6 +18,7 @@ import {
 import { JsonStorage } from './storage/json-storage.js';
 import { KanbanTools, toolDefinitions } from './tools/kanban-tools.js';
 import { RagTools, ragToolDefinitions } from './tools/rag-tools.js';
+import { initLogger, log, getLogger } from './services/index.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // CONFIGURATION
@@ -27,6 +28,24 @@ const KANBAN_DIR = process.env['KANBAN_DIR'] ?? process.cwd() + '/.kanban-ai';
 const SERVER_NAME = 'kanban-ai';
 const SERVER_VERSION = '1.0.0';
 const RAG_ENABLED = process.env['RAG_ENABLED'] !== 'false'; // Enabled by default
+const LOG_LEVEL = (process.env['LOG_LEVEL'] ?? 'info') as 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+
+// ═══════════════════════════════════════════════════════════════════
+// INITIALIZE LOGGING
+// ═══════════════════════════════════════════════════════════════════
+
+// Note: MCP uses stdio, so we log to file only (no console transport)
+// Console.error is used for stderr messages to Claude Code
+initLogger({
+  level: LOG_LEVEL,
+  pretty: false, // JSON format for MCP server logs
+  logDir: KANBAN_DIR + '/logs',
+  name: 'kanban-mcp',
+});
+
+const mcpLog = log('MCP');
+const toolsLog = log('Tools');
+const ragLog = log('RAG');
 
 // ═══════════════════════════════════════════════════════════════════
 // INITIALIZE STORAGE AND TOOLS
@@ -43,9 +62,11 @@ await storage.initialize();
 if (RAG_ENABLED) {
   try {
     await ragTools.initialize();
-    console.error('RAG system initialized successfully');
+    ragLog.info('RAG system initialized successfully');
+    console.error('[RAG] initialized successfully');
   } catch (error) {
-    console.error('RAG system initialization failed (non-fatal):', error);
+    ragLog.error('RAG system initialization failed (non-fatal)', error);
+    console.error('[RAG] initialization failed (non-fatal):', error instanceof Error ? error.message : error);
   }
 }
 
@@ -406,6 +427,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       default:
+        toolsLog.warn('Unknown tool requested', { name });
         return {
           content: [{ type: 'text', text: `Unknown tool: ${name}` }],
           isError: true,
@@ -413,6 +435,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
+    toolsLog.error('Tool execution failed', error, { tool: name, args });
     return {
       content: [{ type: 'text', text: `Error executing tool ${name}: ${errorMessage}` }],
       isError: true,
@@ -553,10 +576,12 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
       }
 
       default:
+        mcpLog.warn('Unknown resource requested', { uri });
         throw new Error(`Unknown resource: ${uri}`);
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
+    mcpLog.error('Resource read failed', error, { uri });
     throw new Error(`Error reading resource ${uri}: ${errorMessage}`);
   }
 });
@@ -568,11 +593,21 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
+
+  mcpLog.info('MCP Server started', {
+    version: SERVER_VERSION,
+    dataDir: KANBAN_DIR,
+    ragEnabled: RAG_ENABLED,
+    logLevel: LOG_LEVEL,
+  });
+
+  // Stderr messages for Claude Code visibility
   console.error(`Kanban-FS MCP Server v${SERVER_VERSION} started`);
   console.error(`Using data directory: ${KANBAN_DIR}`);
 }
 
 main().catch((error) => {
+  mcpLog.fatal('Server failed to start', error);
   console.error('Server error:', error);
   process.exit(1);
 });
