@@ -32,6 +32,28 @@ class RepoConfig with _$RepoConfig {
       _$RepoConfigFromJson(json);
 }
 
+/// Execution configuration for Claude terminal
+@freezed
+class ExecutionConfig with _$ExecutionConfig {
+  const factory ExecutionConfig({
+    /// Enable YOLO mode (skip permissions)
+    @JsonKey(name: 'yoloMode') @Default(false) bool yoloMode,
+    /// Run Claude in Docker sandbox
+    @JsonKey(name: 'useDocker') @Default(false) bool useDocker,
+    /// Docker image to use (when useDocker is true)
+    @JsonKey(name: 'dockerImage') @Default('anthropic/claude-code:latest') String dockerImage,
+    /// Path to MCP config file
+    @JsonKey(name: 'mcpConfigPath') String? mcpConfigPath,
+    /// Network mode for Docker (none, host, bridge)
+    @JsonKey(name: 'networkMode') @Default('none') String networkMode,
+    /// Timeout in seconds (0 = no timeout)
+    @JsonKey(name: 'timeoutSeconds') @Default(0) int timeoutSeconds,
+  }) = _ExecutionConfig;
+
+  factory ExecutionConfig.fromJson(Map<String, dynamic> json) =>
+      _$ExecutionConfigFromJson(json);
+}
+
 /// Checkpoint configuration
 @freezed
 class CheckpointConfig with _$CheckpointConfig {
@@ -61,6 +83,8 @@ class KanbanConfig with _$KanbanConfig {
     @Default(['Backlog', 'Todo', 'In Progress', 'Review', 'Done'])
     List<String> kanbanColumns,
     @JsonKey(name: 'defaultAgent') @Default('claude-code') String defaultAgent,
+    /// Execution configuration for Claude terminal
+    @JsonKey(name: 'execution') @Default(ExecutionConfig()) ExecutionConfig execution,
   }) = _KanbanConfig;
 
   factory KanbanConfig.fromJson(Map<String, dynamic> json) =>

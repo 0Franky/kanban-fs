@@ -390,6 +390,338 @@ abstract class _RepoConfig implements RepoConfig {
       throw _privateConstructorUsedError;
 }
 
+ExecutionConfig _$ExecutionConfigFromJson(Map<String, dynamic> json) {
+  return _ExecutionConfig.fromJson(json);
+}
+
+/// @nodoc
+mixin _$ExecutionConfig {
+  /// Enable YOLO mode (skip permissions)
+  @JsonKey(name: 'yoloMode')
+  bool get yoloMode => throw _privateConstructorUsedError;
+
+  /// Run Claude in Docker sandbox
+  @JsonKey(name: 'useDocker')
+  bool get useDocker => throw _privateConstructorUsedError;
+
+  /// Docker image to use (when useDocker is true)
+  @JsonKey(name: 'dockerImage')
+  String get dockerImage => throw _privateConstructorUsedError;
+
+  /// Path to MCP config file
+  @JsonKey(name: 'mcpConfigPath')
+  String? get mcpConfigPath => throw _privateConstructorUsedError;
+
+  /// Network mode for Docker (none, host, bridge)
+  @JsonKey(name: 'networkMode')
+  String get networkMode => throw _privateConstructorUsedError;
+
+  /// Timeout in seconds (0 = no timeout)
+  @JsonKey(name: 'timeoutSeconds')
+  int get timeoutSeconds => throw _privateConstructorUsedError;
+
+  /// Serializes this ExecutionConfig to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of ExecutionConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $ExecutionConfigCopyWith<ExecutionConfig> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $ExecutionConfigCopyWith<$Res> {
+  factory $ExecutionConfigCopyWith(
+    ExecutionConfig value,
+    $Res Function(ExecutionConfig) then,
+  ) = _$ExecutionConfigCopyWithImpl<$Res, ExecutionConfig>;
+  @useResult
+  $Res call({
+    @JsonKey(name: 'yoloMode') bool yoloMode,
+    @JsonKey(name: 'useDocker') bool useDocker,
+    @JsonKey(name: 'dockerImage') String dockerImage,
+    @JsonKey(name: 'mcpConfigPath') String? mcpConfigPath,
+    @JsonKey(name: 'networkMode') String networkMode,
+    @JsonKey(name: 'timeoutSeconds') int timeoutSeconds,
+  });
+}
+
+/// @nodoc
+class _$ExecutionConfigCopyWithImpl<$Res, $Val extends ExecutionConfig>
+    implements $ExecutionConfigCopyWith<$Res> {
+  _$ExecutionConfigCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of ExecutionConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? yoloMode = null,
+    Object? useDocker = null,
+    Object? dockerImage = null,
+    Object? mcpConfigPath = freezed,
+    Object? networkMode = null,
+    Object? timeoutSeconds = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            yoloMode: null == yoloMode
+                ? _value.yoloMode
+                : yoloMode // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            useDocker: null == useDocker
+                ? _value.useDocker
+                : useDocker // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            dockerImage: null == dockerImage
+                ? _value.dockerImage
+                : dockerImage // ignore: cast_nullable_to_non_nullable
+                      as String,
+            mcpConfigPath: freezed == mcpConfigPath
+                ? _value.mcpConfigPath
+                : mcpConfigPath // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            networkMode: null == networkMode
+                ? _value.networkMode
+                : networkMode // ignore: cast_nullable_to_non_nullable
+                      as String,
+            timeoutSeconds: null == timeoutSeconds
+                ? _value.timeoutSeconds
+                : timeoutSeconds // ignore: cast_nullable_to_non_nullable
+                      as int,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$ExecutionConfigImplCopyWith<$Res>
+    implements $ExecutionConfigCopyWith<$Res> {
+  factory _$$ExecutionConfigImplCopyWith(
+    _$ExecutionConfigImpl value,
+    $Res Function(_$ExecutionConfigImpl) then,
+  ) = __$$ExecutionConfigImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    @JsonKey(name: 'yoloMode') bool yoloMode,
+    @JsonKey(name: 'useDocker') bool useDocker,
+    @JsonKey(name: 'dockerImage') String dockerImage,
+    @JsonKey(name: 'mcpConfigPath') String? mcpConfigPath,
+    @JsonKey(name: 'networkMode') String networkMode,
+    @JsonKey(name: 'timeoutSeconds') int timeoutSeconds,
+  });
+}
+
+/// @nodoc
+class __$$ExecutionConfigImplCopyWithImpl<$Res>
+    extends _$ExecutionConfigCopyWithImpl<$Res, _$ExecutionConfigImpl>
+    implements _$$ExecutionConfigImplCopyWith<$Res> {
+  __$$ExecutionConfigImplCopyWithImpl(
+    _$ExecutionConfigImpl _value,
+    $Res Function(_$ExecutionConfigImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of ExecutionConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? yoloMode = null,
+    Object? useDocker = null,
+    Object? dockerImage = null,
+    Object? mcpConfigPath = freezed,
+    Object? networkMode = null,
+    Object? timeoutSeconds = null,
+  }) {
+    return _then(
+      _$ExecutionConfigImpl(
+        yoloMode: null == yoloMode
+            ? _value.yoloMode
+            : yoloMode // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        useDocker: null == useDocker
+            ? _value.useDocker
+            : useDocker // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        dockerImage: null == dockerImage
+            ? _value.dockerImage
+            : dockerImage // ignore: cast_nullable_to_non_nullable
+                  as String,
+        mcpConfigPath: freezed == mcpConfigPath
+            ? _value.mcpConfigPath
+            : mcpConfigPath // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        networkMode: null == networkMode
+            ? _value.networkMode
+            : networkMode // ignore: cast_nullable_to_non_nullable
+                  as String,
+        timeoutSeconds: null == timeoutSeconds
+            ? _value.timeoutSeconds
+            : timeoutSeconds // ignore: cast_nullable_to_non_nullable
+                  as int,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$ExecutionConfigImpl implements _ExecutionConfig {
+  const _$ExecutionConfigImpl({
+    @JsonKey(name: 'yoloMode') this.yoloMode = false,
+    @JsonKey(name: 'useDocker') this.useDocker = false,
+    @JsonKey(name: 'dockerImage')
+    this.dockerImage = 'anthropic/claude-code:latest',
+    @JsonKey(name: 'mcpConfigPath') this.mcpConfigPath,
+    @JsonKey(name: 'networkMode') this.networkMode = 'none',
+    @JsonKey(name: 'timeoutSeconds') this.timeoutSeconds = 0,
+  });
+
+  factory _$ExecutionConfigImpl.fromJson(Map<String, dynamic> json) =>
+      _$$ExecutionConfigImplFromJson(json);
+
+  /// Enable YOLO mode (skip permissions)
+  @override
+  @JsonKey(name: 'yoloMode')
+  final bool yoloMode;
+
+  /// Run Claude in Docker sandbox
+  @override
+  @JsonKey(name: 'useDocker')
+  final bool useDocker;
+
+  /// Docker image to use (when useDocker is true)
+  @override
+  @JsonKey(name: 'dockerImage')
+  final String dockerImage;
+
+  /// Path to MCP config file
+  @override
+  @JsonKey(name: 'mcpConfigPath')
+  final String? mcpConfigPath;
+
+  /// Network mode for Docker (none, host, bridge)
+  @override
+  @JsonKey(name: 'networkMode')
+  final String networkMode;
+
+  /// Timeout in seconds (0 = no timeout)
+  @override
+  @JsonKey(name: 'timeoutSeconds')
+  final int timeoutSeconds;
+
+  @override
+  String toString() {
+    return 'ExecutionConfig(yoloMode: $yoloMode, useDocker: $useDocker, dockerImage: $dockerImage, mcpConfigPath: $mcpConfigPath, networkMode: $networkMode, timeoutSeconds: $timeoutSeconds)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$ExecutionConfigImpl &&
+            (identical(other.yoloMode, yoloMode) ||
+                other.yoloMode == yoloMode) &&
+            (identical(other.useDocker, useDocker) ||
+                other.useDocker == useDocker) &&
+            (identical(other.dockerImage, dockerImage) ||
+                other.dockerImage == dockerImage) &&
+            (identical(other.mcpConfigPath, mcpConfigPath) ||
+                other.mcpConfigPath == mcpConfigPath) &&
+            (identical(other.networkMode, networkMode) ||
+                other.networkMode == networkMode) &&
+            (identical(other.timeoutSeconds, timeoutSeconds) ||
+                other.timeoutSeconds == timeoutSeconds));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    yoloMode,
+    useDocker,
+    dockerImage,
+    mcpConfigPath,
+    networkMode,
+    timeoutSeconds,
+  );
+
+  /// Create a copy of ExecutionConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$ExecutionConfigImplCopyWith<_$ExecutionConfigImpl> get copyWith =>
+      __$$ExecutionConfigImplCopyWithImpl<_$ExecutionConfigImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$ExecutionConfigImplToJson(this);
+  }
+}
+
+abstract class _ExecutionConfig implements ExecutionConfig {
+  const factory _ExecutionConfig({
+    @JsonKey(name: 'yoloMode') final bool yoloMode,
+    @JsonKey(name: 'useDocker') final bool useDocker,
+    @JsonKey(name: 'dockerImage') final String dockerImage,
+    @JsonKey(name: 'mcpConfigPath') final String? mcpConfigPath,
+    @JsonKey(name: 'networkMode') final String networkMode,
+    @JsonKey(name: 'timeoutSeconds') final int timeoutSeconds,
+  }) = _$ExecutionConfigImpl;
+
+  factory _ExecutionConfig.fromJson(Map<String, dynamic> json) =
+      _$ExecutionConfigImpl.fromJson;
+
+  /// Enable YOLO mode (skip permissions)
+  @override
+  @JsonKey(name: 'yoloMode')
+  bool get yoloMode;
+
+  /// Run Claude in Docker sandbox
+  @override
+  @JsonKey(name: 'useDocker')
+  bool get useDocker;
+
+  /// Docker image to use (when useDocker is true)
+  @override
+  @JsonKey(name: 'dockerImage')
+  String get dockerImage;
+
+  /// Path to MCP config file
+  @override
+  @JsonKey(name: 'mcpConfigPath')
+  String? get mcpConfigPath;
+
+  /// Network mode for Docker (none, host, bridge)
+  @override
+  @JsonKey(name: 'networkMode')
+  String get networkMode;
+
+  /// Timeout in seconds (0 = no timeout)
+  @override
+  @JsonKey(name: 'timeoutSeconds')
+  int get timeoutSeconds;
+
+  /// Create a copy of ExecutionConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$ExecutionConfigImplCopyWith<_$ExecutionConfigImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
 CheckpointConfig _$CheckpointConfigFromJson(Map<String, dynamic> json) {
   return _CheckpointConfig.fromJson(json);
 }
@@ -718,6 +1050,10 @@ mixin _$KanbanConfig {
   @JsonKey(name: 'defaultAgent')
   String get defaultAgent => throw _privateConstructorUsedError;
 
+  /// Execution configuration for Claude terminal
+  @JsonKey(name: 'execution')
+  ExecutionConfig get execution => throw _privateConstructorUsedError;
+
   /// Serializes this KanbanConfig to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -742,7 +1078,10 @@ abstract class $KanbanConfigCopyWith<$Res> {
     List<CheckpointConfig> checkpoints,
     @JsonKey(name: 'kanbanColumns') List<String> kanbanColumns,
     @JsonKey(name: 'defaultAgent') String defaultAgent,
+    @JsonKey(name: 'execution') ExecutionConfig execution,
   });
+
+  $ExecutionConfigCopyWith<$Res> get execution;
 }
 
 /// @nodoc
@@ -766,6 +1105,7 @@ class _$KanbanConfigCopyWithImpl<$Res, $Val extends KanbanConfig>
     Object? checkpoints = null,
     Object? kanbanColumns = null,
     Object? defaultAgent = null,
+    Object? execution = null,
   }) {
     return _then(
       _value.copyWith(
@@ -793,9 +1133,23 @@ class _$KanbanConfigCopyWithImpl<$Res, $Val extends KanbanConfig>
                 ? _value.defaultAgent
                 : defaultAgent // ignore: cast_nullable_to_non_nullable
                       as String,
+            execution: null == execution
+                ? _value.execution
+                : execution // ignore: cast_nullable_to_non_nullable
+                      as ExecutionConfig,
           )
           as $Val,
     );
+  }
+
+  /// Create a copy of KanbanConfig
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $ExecutionConfigCopyWith<$Res> get execution {
+    return $ExecutionConfigCopyWith<$Res>(_value.execution, (value) {
+      return _then(_value.copyWith(execution: value) as $Val);
+    });
   }
 }
 
@@ -815,7 +1169,11 @@ abstract class _$$KanbanConfigImplCopyWith<$Res>
     List<CheckpointConfig> checkpoints,
     @JsonKey(name: 'kanbanColumns') List<String> kanbanColumns,
     @JsonKey(name: 'defaultAgent') String defaultAgent,
+    @JsonKey(name: 'execution') ExecutionConfig execution,
   });
+
+  @override
+  $ExecutionConfigCopyWith<$Res> get execution;
 }
 
 /// @nodoc
@@ -838,6 +1196,7 @@ class __$$KanbanConfigImplCopyWithImpl<$Res>
     Object? checkpoints = null,
     Object? kanbanColumns = null,
     Object? defaultAgent = null,
+    Object? execution = null,
   }) {
     return _then(
       _$KanbanConfigImpl(
@@ -865,6 +1224,10 @@ class __$$KanbanConfigImplCopyWithImpl<$Res>
             ? _value.defaultAgent
             : defaultAgent // ignore: cast_nullable_to_non_nullable
                   as String,
+        execution: null == execution
+            ? _value.execution
+            : execution // ignore: cast_nullable_to_non_nullable
+                  as ExecutionConfig,
       ),
     );
   }
@@ -887,6 +1250,7 @@ class _$KanbanConfigImpl implements _KanbanConfig {
       'Done',
     ],
     @JsonKey(name: 'defaultAgent') this.defaultAgent = 'claude-code',
+    @JsonKey(name: 'execution') this.execution = const ExecutionConfig(),
   }) : _repos = repos,
        _checkpoints = checkpoints,
        _kanbanColumns = kanbanColumns;
@@ -931,9 +1295,14 @@ class _$KanbanConfigImpl implements _KanbanConfig {
   @JsonKey(name: 'defaultAgent')
   final String defaultAgent;
 
+  /// Execution configuration for Claude terminal
+  @override
+  @JsonKey(name: 'execution')
+  final ExecutionConfig execution;
+
   @override
   String toString() {
-    return 'KanbanConfig(version: $version, projectName: $projectName, repos: $repos, checkpoints: $checkpoints, kanbanColumns: $kanbanColumns, defaultAgent: $defaultAgent)';
+    return 'KanbanConfig(version: $version, projectName: $projectName, repos: $repos, checkpoints: $checkpoints, kanbanColumns: $kanbanColumns, defaultAgent: $defaultAgent, execution: $execution)';
   }
 
   @override
@@ -954,7 +1323,9 @@ class _$KanbanConfigImpl implements _KanbanConfig {
               _kanbanColumns,
             ) &&
             (identical(other.defaultAgent, defaultAgent) ||
-                other.defaultAgent == defaultAgent));
+                other.defaultAgent == defaultAgent) &&
+            (identical(other.execution, execution) ||
+                other.execution == execution));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -967,6 +1338,7 @@ class _$KanbanConfigImpl implements _KanbanConfig {
     const DeepCollectionEquality().hash(_checkpoints),
     const DeepCollectionEquality().hash(_kanbanColumns),
     defaultAgent,
+    execution,
   );
 
   /// Create a copy of KanbanConfig
@@ -991,6 +1363,7 @@ abstract class _KanbanConfig implements KanbanConfig {
     final List<CheckpointConfig> checkpoints,
     @JsonKey(name: 'kanbanColumns') final List<String> kanbanColumns,
     @JsonKey(name: 'defaultAgent') final String defaultAgent,
+    @JsonKey(name: 'execution') final ExecutionConfig execution,
   }) = _$KanbanConfigImpl;
 
   factory _KanbanConfig.fromJson(Map<String, dynamic> json) =
@@ -1011,6 +1384,11 @@ abstract class _KanbanConfig implements KanbanConfig {
   @override
   @JsonKey(name: 'defaultAgent')
   String get defaultAgent;
+
+  /// Execution configuration for Claude terminal
+  @override
+  @JsonKey(name: 'execution')
+  ExecutionConfig get execution;
 
   /// Create a copy of KanbanConfig
   /// with the given fields replaced by the non-null parameter values.

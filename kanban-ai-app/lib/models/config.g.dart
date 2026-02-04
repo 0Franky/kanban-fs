@@ -47,6 +47,28 @@ const _$RepoTypeEnumMap = {
   RepoType.mobile: 'mobile',
 };
 
+_$ExecutionConfigImpl _$$ExecutionConfigImplFromJson(
+  Map<String, dynamic> json,
+) => _$ExecutionConfigImpl(
+  yoloMode: json['yoloMode'] as bool? ?? false,
+  useDocker: json['useDocker'] as bool? ?? false,
+  dockerImage: json['dockerImage'] as String? ?? 'anthropic/claude-code:latest',
+  mcpConfigPath: json['mcpConfigPath'] as String?,
+  networkMode: json['networkMode'] as String? ?? 'none',
+  timeoutSeconds: (json['timeoutSeconds'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$$ExecutionConfigImplToJson(
+  _$ExecutionConfigImpl instance,
+) => <String, dynamic>{
+  'yoloMode': instance.yoloMode,
+  'useDocker': instance.useDocker,
+  'dockerImage': instance.dockerImage,
+  'mcpConfigPath': instance.mcpConfigPath,
+  'networkMode': instance.networkMode,
+  'timeoutSeconds': instance.timeoutSeconds,
+};
+
 _$CheckpointConfigImpl _$$CheckpointConfigImplFromJson(
   Map<String, dynamic> json,
 ) => _$CheckpointConfigImpl(
@@ -92,6 +114,9 @@ _$KanbanConfigImpl _$$KanbanConfigImplFromJson(Map<String, dynamic> json) =>
               .toList() ??
           const ['Backlog', 'Todo', 'In Progress', 'Review', 'Done'],
       defaultAgent: json['defaultAgent'] as String? ?? 'claude-code',
+      execution: json['execution'] == null
+          ? const ExecutionConfig()
+          : ExecutionConfig.fromJson(json['execution'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$$KanbanConfigImplToJson(_$KanbanConfigImpl instance) =>
@@ -102,4 +127,5 @@ Map<String, dynamic> _$$KanbanConfigImplToJson(_$KanbanConfigImpl instance) =>
       'checkpoints': instance.checkpoints,
       'kanbanColumns': instance.kanbanColumns,
       'defaultAgent': instance.defaultAgent,
+      'execution': instance.execution,
     };
