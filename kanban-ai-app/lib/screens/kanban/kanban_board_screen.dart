@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/terminal_widget.dart';
 
 /// Kanban board screen with columns
 class KanbanBoardScreen extends ConsumerWidget {
@@ -526,19 +527,32 @@ class _TaskCard extends ConsumerWidget {
   }
 }
 
-class _TaskDetailDialog extends ConsumerWidget {
+/// Provider for terminal visibility in task detail dialog
+final _taskTerminalVisibleProvider = StateProvider.family<bool, String>((ref, taskId) => false);
+
+class _TaskDetailDialog extends ConsumerStatefulWidget {
   final Task task;
 
   const _TaskDetailDialog({required this.task});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TaskDetailDialog> createState() => _TaskDetailDialogState();
+}
+
+class _TaskDetailDialogState extends ConsumerState<_TaskDetailDialog> {
+  Task get task => widget.task;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTerminalVisible = ref.watch(_taskTerminalVisibleProvider(task.id));
+    final isRunning = ref.watch(terminalRunningProvider('task-${task.id}'));
+
     return Dialog(
       backgroundColor: AppTheme.bgSecondary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
-        width: 600,
-        constraints: const BoxConstraints(maxHeight: 700),
+        width: isTerminalVisible ? 900 : 600,
+        constraints: BoxConstraints(maxHeight: isTerminalVisible ? 900 : 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -564,6 +578,38 @@ class _TaskDetailDialog extends ConsumerWidget {
                   ),
                   const Gap(12),
                   StatusBadge(status: task.status.name),
+                  if (isRunning) ...[
+                    const Gap(8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.green,
+                            ),
+                          ),
+                          Gap(6),
+                          Text(
+                            'EXECUTING',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -837,6 +883,40 @@ class _TaskDetailDialog extends ConsumerWidget {
               ),
             ),
 
+            // Terminal Panel (when executing)
+            if (isTerminalVisible) ...[
+              const Divider(color: AppTheme.bgTertiary),
+              Container(
+                height: 350,
+                padding: const EdgeInsets.all(16),
+                child: TerminalWidget(
+                  sessionId: 'task-${task.id}',
+                  config: _buildTerminalConfig(),
+                  autoStart: true,
+                  showToolbar: true,
+                  showInputField: true,
+                  onStatusChanged: (status) {
+                    if (status == TerminalStatus.completed ||
+                        status == TerminalStatus.failed ||
+                        status == TerminalStatus.killed) {
+                      // Refresh tasks when terminal completes
+                      ref.invalidate(taskNotifierProvider);
+                    }
+                  },
+                  onCompleted: (exitCode) async {
+                    // Update task status based on exit code
+                    final newStatus = exitCode == 0
+                        ? TaskStatus.waitingApproval
+                        : TaskStatus.failed;
+                    await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
+                          task.id,
+                          newStatus,
+                        );
+                  },
+                ),
+              ),
+            ],
+
             // Actions
             Container(
               padding: const EdgeInsets.all(24),
@@ -848,22 +928,54 @@ class _TaskDetailDialog extends ConsumerWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (task.status == TaskStatus.pending ||
-                      task.status == TaskStatus.failed)
+                  // Toggle terminal visibility
+                  if (isTerminalVisible)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        ref.read(_taskTerminalVisibleProvider(task.id).notifier).state = false;
+                      },
+                      icon: const Icon(Icons.terminal, size: 18),
+                      label: const Text('Hide Terminal'),
+                    )
+                  else if (isRunning)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        ref.read(_taskTerminalVisibleProvider(task.id).notifier).state = true;
+                      },
+                      icon: const Icon(Icons.terminal, size: 18),
+                      label: const Text('Show Terminal'),
+                    ),
+                  const Gap(12),
+
+                  // Stop button when running
+                  if (isRunning) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => _stopExecution(),
+                      icon: const Icon(Icons.stop, color: AppTheme.warningColor, size: 18),
+                      label: const Text('Stop', style: TextStyle(color: AppTheme.warningColor)),
+                    ),
+                    const Gap(12),
+                  ],
+
+                  // Execute button when not running
+                  if (!isRunning && (task.status == TaskStatus.pending ||
+                      task.status == TaskStatus.failed))
                     ElevatedButton.icon(
-                      onPressed: () => _executeTask(context, ref),
+                      onPressed: () => _executeTask(),
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Execute'),
                     ),
+
+                  // Approval buttons
                   if (task.status == TaskStatus.waitingApproval) ...[
                     OutlinedButton.icon(
-                      onPressed: () => _rejectTask(ref, context),
+                      onPressed: () => _rejectTask(context),
                       icon: const Icon(Icons.close, color: AppTheme.errorColor),
                       label: const Text('Reject', style: TextStyle(color: AppTheme.errorColor)),
                     ),
                     const Gap(12),
                     ElevatedButton.icon(
-                      onPressed: () => _approveTask(ref, context),
+                      onPressed: () => _approveTask(context),
                       icon: const Icon(Icons.check),
                       label: const Text('Approve'),
                     ),
@@ -877,56 +989,75 @@ class _TaskDetailDialog extends ConsumerWidget {
     );
   }
 
-  void _executeTask(BuildContext context, WidgetRef ref) async {
-    Navigator.of(context).pop();
+  TerminalConfig _buildTerminalConfig() {
+    final mcpPath = ref.read(mcpConfigPathProvider);
 
+    // Build prompt for Claude
+    final prompt = '''Execute task ${task.id}: ${task.title}
+
+Repository: ${task.repo}
+Working Directory: ${task.workingDirectory}
+
+Instructions:
+${task.prompt}
+
+${task.acceptanceCriteria != null && task.acceptanceCriteria!.isNotEmpty ? '''
+Acceptance Criteria:
+${task.acceptanceCriteria!.map((c) => '- $c').join('\n')}
+''' : ''}
+
+Context Files:
+${task.contextFiles.map((f) => '- $f').join('\n')}
+
+When complete, update the task status using the kanban_update_task_status MCP tool.''';
+
+    return TerminalConfigFactory.forTaskExecution(
+      taskId: task.id,
+      workingDirectory: task.workingDirectory,
+      prompt: prompt,
+      mcpConfigPath: mcpPath,
+      yoloMode: false, // Safe mode by default
+      useDocker: false,
+    );
+  }
+
+  Future<void> _executeTask() async {
     // Update status to running
     await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
           task.id,
           TaskStatus.running,
         );
 
-    // Launch Claude
-    final launcher = ref.read(claudeLauncherProvider);
-    final taskJson = jsonEncode(task.toJson());
-
-    try {
-      final result = await launcher.executeKanbanTask(
-        workingDirectory: task.workingDirectory,
-        taskId: task.id,
-        taskJson: taskJson,
-      );
-
-      if (!result.success) {
-        await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
-              task.id,
-              TaskStatus.failed,
-            );
-      }
-
-      // Refresh tasks
-      ref.invalidate(taskNotifierProvider);
-    } catch (e) {
-      await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
-            task.id,
-            TaskStatus.failed,
-          );
-    }
+    // Show terminal
+    ref.read(_taskTerminalVisibleProvider(task.id).notifier).state = true;
   }
 
-  void _approveTask(WidgetRef ref, BuildContext context) async {
+  Future<void> _stopExecution() async {
+    final manager = ref.read(terminalManagerProvider.notifier);
+    await manager.stopSession('task-${task.id}');
+
+    // Update task status back to pending
+    await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
+          task.id,
+          TaskStatus.pending,
+        );
+
+    ref.read(_taskTerminalVisibleProvider(task.id).notifier).state = false;
+  }
+
+  Future<void> _approveTask(BuildContext context) async {
     await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
           task.id,
           TaskStatus.completed,
         );
-    Navigator.of(context).pop();
+    if (context.mounted) Navigator.of(context).pop();
   }
 
-  void _rejectTask(WidgetRef ref, BuildContext context) async {
+  Future<void> _rejectTask(BuildContext context) async {
     await ref.read(taskNotifierProvider.notifier).updateTaskStatus(
           task.id,
           TaskStatus.failed,
         );
-    Navigator.of(context).pop();
+    if (context.mounted) Navigator.of(context).pop();
   }
 }

@@ -7,7 +7,11 @@ import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/complexity_badge.dart';
+import '../../widgets/terminal_widget.dart';
 import 'problem_form_dialog.dart';
+
+/// Provider to track terminal visibility per problem
+final problemTerminalVisibleProvider = StateProvider.family<bool, String>((ref, problemId) => false);
 
 /// Detail view for a single problem
 class ProblemDetailScreen extends ConsumerWidget {
@@ -535,58 +539,256 @@ class ProblemDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildActionsSection(BuildContext context, WidgetRef ref, Problem problem) {
+    final showTerminal = ref.watch(problemTerminalVisibleProvider(problem.id));
+    final isTerminalRunning = ref.watch(terminalRunningProvider('problem-${problem.id}'));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Actions card
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Actions',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const Gap(16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    if (problem.status == ProblemStatus.draft && !isTerminalRunning)
+                      ElevatedButton.icon(
+                        onPressed: () => _startAnalysis(context, ref, problem),
+                        icon: const Icon(Icons.psychology),
+                        label: const Text('Analyze with AI'),
+                      ),
+                    if (isTerminalRunning) ...[
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.successColor,
+                        ),
+                        onPressed: () {
+                          ref.read(problemTerminalVisibleProvider(problem.id).notifier).state = !showTerminal;
+                        },
+                        icon: Icon(showTerminal ? Icons.visibility_off : Icons.visibility),
+                        label: Text(showTerminal ? 'Hide Terminal' : 'Show Terminal'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _stopAnalysis(ref, problem),
+                        icon: const Icon(Icons.stop, color: AppTheme.errorColor),
+                        label: const Text('Stop Analysis'),
+                      ),
+                    ],
+                    if (problem.status == ProblemStatus.analyzing && !isTerminalRunning) ...[
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          Gap(8),
+                          Text('Analyzing...', style: TextStyle(color: AppTheme.textSecondary)),
+                        ],
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _resetToDraft(context, ref, problem),
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Cancel'),
+                      ),
+                    ],
+                    if (problem.status == ProblemStatus.issuesCreated ||
+                        problem.status == ProblemStatus.draft)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          ref.read(selectedProblemIdProvider.notifier).state = problem.id;
+                          ref.read(currentViewProvider.notifier).state = AppView.issues;
+                          Navigator.of(context).pop();
+                        },
+                        icon: const Icon(Icons.account_tree),
+                        label: const Text('View Issues'),
+                      ),
+                    if (problem.status == ProblemStatus.inProgress)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          ref.read(currentViewProvider.notifier).state = AppView.kanban;
+                          Navigator.of(context).pop();
+                        },
+                        icon: const Icon(Icons.view_kanban),
+                        label: const Text('View Kanban'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Terminal panel (collapsible)
+        if (showTerminal || isTerminalRunning) ...[
+          const Gap(16),
+          _buildTerminalPanel(context, ref, problem),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTerminalPanel(BuildContext context, WidgetRef ref, Problem problem) {
+    final sessionId = 'problem-${problem.id}';
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Actions',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const Gap(16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            Row(
               children: [
-                if (problem.status == ProblemStatus.draft)
-                  ElevatedButton.icon(
-                    onPressed: () => _analyzeProblem(context, ref, problem),
-                    icon: const Icon(Icons.psychology),
-                    label: const Text('Analyze with AI'),
+                const Icon(Icons.terminal, size: 20, color: AppTheme.primaryColor),
+                const Gap(8),
+                const Text(
+                  'Claude Analysis Terminal',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
                   ),
-                if (problem.status == ProblemStatus.issuesCreated ||
-                    problem.status == ProblemStatus.draft)
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      // Navigate to Issues view with this problem selected
-                      ref.read(selectedProblemIdProvider.notifier).state = problem.id;
-                      ref.read(currentViewProvider.notifier).state = AppView.issues;
-                      Navigator.of(context).pop();
-                    },
-                    icon: const Icon(Icons.account_tree),
-                    label: const Text('View Issues'),
-                  ),
-                if (problem.status == ProblemStatus.inProgress)
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      ref.read(currentViewProvider.notifier).state = AppView.kanban;
-                      Navigator.of(context).pop();
-                    },
-                    icon: const Icon(Icons.view_kanban),
-                    label: const Text('View Kanban'),
-                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () {
+                    ref.read(problemTerminalVisibleProvider(problem.id).notifier).state = false;
+                  },
+                  tooltip: 'Hide',
+                ),
               ],
+            ),
+            const Gap(12),
+            SizedBox(
+              height: 400,
+              child: TerminalWidget(
+                sessionId: sessionId,
+                showToolbar: true,
+                showInputField: true,
+                onStatusChanged: (status) {
+                  if (status == TerminalStatus.completed) {
+                    // Refresh problem and issues when analysis completes
+                    ref.invalidate(problemProvider(problem.id));
+                    ref.invalidate(issuesByProblemProvider(problem.id));
+                  }
+                },
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _startAnalysis(BuildContext context, WidgetRef ref, Problem problem) async {
+    // Update status to analyzing
+    await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
+          problem.id,
+          ProblemStatus.analyzing,
+        );
+
+    // Get config
+    final storage = ref.read(jsonStorageProvider);
+    final config = await storage.getConfig();
+
+    if (config == null || config.repos.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No repositories configured'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+      return;
+    }
+
+    // Get working directory
+    final workingDir = config.repos.values.first.path;
+    final mcpConfigPath = ref.read(mcpConfigPathProvider);
+    final problemJson = jsonEncode(problem.toJson());
+
+    // Build analysis prompt
+    final prompt = '''
+You are analyzing a problem for the Kanban-FS system.
+Read the problem details and analyze the codebase to:
+1. Identify relevant files
+2. Determine root causes
+3. Suggest an approach
+4. Create issues and tasks
+
+Problem JSON:
+$problemJson
+
+Use the MCP tools (kanban_*) to:
+1. Update the problem analysis
+2. Create issues for each affected repository
+3. Create tasks for each issue
+
+Start by reading the relevant files and then create the issues and tasks.
+''';
+
+    // Create terminal config
+    final terminalConfig = TerminalConfigFactory.forProblemAnalysis(
+      problemId: problem.id,
+      workingDirectory: workingDir,
+      prompt: prompt,
+      mcpConfigPath: mcpConfigPath,
+    );
+
+    // Start terminal session
+    try {
+      final manager = ref.read(terminalManagerProvider.notifier);
+      await manager.startSession(terminalConfig);
+
+      // Show terminal
+      ref.read(problemTerminalVisibleProvider(problem.id).notifier).state = true;
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to start analysis: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+      // Reset status on failure
+      await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
+            problem.id,
+            ProblemStatus.draft,
+          );
+    }
+  }
+
+  Future<void> _stopAnalysis(WidgetRef ref, Problem problem) async {
+    final manager = ref.read(terminalManagerProvider.notifier);
+    await manager.stopSession('problem-${problem.id}');
+
+    // Reset status
+    await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
+          problem.id,
+          ProblemStatus.draft,
+        );
+
+    // Refresh data
+    ref.invalidate(problemProvider(problem.id));
+    ref.invalidate(issuesByProblemProvider(problem.id));
   }
 
   void _showEditDialog(BuildContext context, Problem problem) {
@@ -624,82 +826,12 @@ class ProblemDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _analyzeProblem(BuildContext context, WidgetRef ref, Problem problem) async {
-    // Update status to analyzing
+  void _resetToDraft(BuildContext context, WidgetRef ref, Problem problem) async {
     await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
           problem.id,
-          ProblemStatus.analyzing,
+          ProblemStatus.draft,
         );
-
-    // Launch Claude to analyze
-    final launcher = ref.read(claudeLauncherProvider);
-    final storage = ref.read(jsonStorageProvider);
-    final config = await storage.getConfig();
-
-    if (config == null || config.repos.isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No repositories configured'),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
-      }
-      return;
-    }
-
-    // Get first repo's working directory
-    final workingDir = config.repos.values.first.path;
-    final problemJson = jsonEncode(problem.toJson());
-
-    try {
-      final result = await launcher.analyzeProblem(
-        workingDirectory: workingDir,
-        problemId: problem.id,
-        problemJson: problemJson,
-      );
-
-      if (!result.success) {
-        await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
-              problem.id,
-              ProblemStatus.draft,
-            );
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Analysis failed: ${result.error}'),
-              backgroundColor: AppTheme.errorColor,
-            ),
-          );
-        }
-      } else {
-        // Refresh to get updated data
-        ref.invalidate(problemProvider(problem.id));
-        ref.invalidate(issuesByProblemProvider(problem.id));
-
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Analysis complete!'),
-              backgroundColor: AppTheme.successColor,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      await ref.read(problemNotifierProvider.notifier).updateProblemStatus(
-            problem.id,
-            ProblemStatus.draft,
-          );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
-      }
-    }
+    ref.invalidate(problemProvider(problem.id));
   }
 }
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
+// import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -131,52 +131,52 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen>
   }
 
   Future<void> _exportToMarkdown() async {
-    try {
+    // try {
       // Let user pick directory
-      final result = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: 'Select export location',
-      );
+    //   final result = await FilePicker.platform.getDirectoryPath(
+    //     dialogTitle: 'Select export location',
+    //   );
 
-      if (result == null) return;
+    //   if (result == null) return;
 
-      // Save the markdown
-      final filepath = await _exportService.saveMarkdownToFile(
-        widget.session,
-        result,
-      );
+    //   // Save the markdown
+    //   final filepath = await _exportService.saveMarkdownToFile(
+    //     widget.session,
+    //     result,
+    //   );
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Exported to: $filepath'),
-            backgroundColor: AppTheme.successColor,
-            action: SnackBarAction(
-              label: 'Open Folder',
-              textColor: Colors.white,
-              onPressed: () async {
-                // Open folder in file explorer
-                if (Platform.isWindows) {
-                  await Process.run('explorer', [result]);
-                } else if (Platform.isMacOS) {
-                  await Process.run('open', [result]);
-                } else if (Platform.isLinux) {
-                  await Process.run('xdg-open', [result]);
-                }
-              },
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Export failed: $e'),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
-      }
-    }
+    //   if (mounted) {
+    //     ScaffoldMessenger.of(context).showSnackBar(
+    //       SnackBar(
+    //         content: Text('Exported to: $filepath'),
+    //         backgroundColor: AppTheme.successColor,
+    //         action: SnackBarAction(
+    //           label: 'Open Folder',
+    //           textColor: Colors.white,
+    //           onPressed: () async {
+    //             // Open folder in file explorer
+    //             if (Platform.isWindows) {
+    //               await Process.run('explorer', [result]);
+    //             } else if (Platform.isMacOS) {
+    //               await Process.run('open', [result]);
+    //             } else if (Platform.isLinux) {
+    //               await Process.run('xdg-open', [result]);
+    //             }
+    //           },
+    //         ),
+    //       ),
+    //     );
+    //   }
+    // } catch (e) {
+    //   if (mounted) {
+    //     ScaffoldMessenger.of(context).showSnackBar(
+    //       SnackBar(
+    //         content: Text('Export failed: $e'),
+    //         backgroundColor: AppTheme.errorColor,
+    //       ),
+    //     );
+    //   }
+    // }
   }
 
   @override
