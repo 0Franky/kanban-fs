@@ -13,7 +13,7 @@ class FakeRagService extends RagService {
     this.statsOverride = const [],
     this.searchOverride,
     this.shouldFail = false,
-  }) : super(baseUrl: 'http://fake');
+  }) : super.forTesting(baseUrl: 'http://fake');
 
   @override
   Future<RagSystemStatus> getStatus() async {
