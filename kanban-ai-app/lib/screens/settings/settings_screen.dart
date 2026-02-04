@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
+// import 'package:file_picker/file_picker.dart';
 import 'package:gap/gap.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
@@ -28,6 +28,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _SettingsSection(
       title: 'Repositories',
       icon: Icons.folder,
+    ),
+    _SettingsSection(
+      title: 'Execution',
+      icon: Icons.play_circle,
     ),
     _SettingsSection(
       title: 'Indexing',
@@ -121,10 +125,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case 1:
         return const _RepositoriesSettings();
       case 2:
-        return const _IndexingSettings();
+        return const _ExecutionSettings();
       case 3:
-        return const _WorkflowSettings();
+        return const _IndexingSettings();
       case 4:
+        return const _WorkflowSettings();
+      case 5:
         return const _AboutSettings();
       default:
         return const _GeneralSettings();
@@ -912,10 +918,10 @@ class _RepoDialogState extends State<_RepoDialog> {
   }
 
   Future<void> _pickDirectory() async {
-    final result = await FilePicker.platform.getDirectoryPath();
-    if (result != null) {
-      _pathController.text = result;
-    }
+    // final result = await FilePicker.platform.getDirectoryPath();
+    // if (result != null) {
+    //   _pathController.text = result;
+    // }
   }
 
   Future<void> _save() async {
@@ -940,6 +946,404 @@ class _RepoDialogState extends State<_RepoDialog> {
     if (mounted) {
       Navigator.pop(context);
     }
+  }
+}
+
+/// Execution settings for Claude terminal
+class _ExecutionSettings extends ConsumerStatefulWidget {
+  const _ExecutionSettings();
+
+  @override
+  ConsumerState<_ExecutionSettings> createState() => _ExecutionSettingsState();
+}
+
+class _ExecutionSettingsState extends ConsumerState<_ExecutionSettings> {
+  final _mcpPathController = TextEditingController();
+  final _dockerImageController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  void _loadSettings() {
+    final configAsync = ref.read(configProvider);
+    configAsync.whenData((config) {
+      if (config != null) {
+        _mcpPathController.text = config.execution.mcpConfigPath ?? '';
+        _dockerImageController.text = config.execution.dockerImage;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _mcpPathController.dispose();
+    _dockerImageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final configAsync = ref.watch(configProvider);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.play_circle,
+                  color: AppTheme.primaryColor,
+                  size: 20,
+                ),
+              ),
+              const Gap(12),
+              const Text(
+                'Execution Settings',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const Gap(8),
+          Text(
+            'Configure how Claude Code executes tasks',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+          const Gap(24),
+
+          configAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(child: Text('Error: $error')),
+            data: (config) {
+              final execution = config?.execution ?? const ExecutionConfig();
+              return _buildExecutionContent(execution);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExecutionContent(ExecutionConfig execution) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // YOLO Mode Section
+          _buildSectionCard(
+            title: 'YOLO Mode',
+            subtitle: 'Skip permission prompts (use with caution)',
+            icon: Icons.speed,
+            iconColor: Colors.orange,
+            children: [
+              SwitchListTile(
+                title: const Text('Enable YOLO Mode'),
+                subtitle: const Text(
+                  'Claude will execute commands without asking for confirmation. '
+                  'Recommended only with Docker sandbox.',
+                ),
+                value: execution.yoloMode,
+                onChanged: (value) => _updateExecution(
+                  execution.copyWith(yoloMode: value),
+                ),
+                activeColor: Colors.orange,
+              ),
+              if (execution.yoloMode && !execution.useDocker)
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning, color: Colors.red, size: 20),
+                      const Gap(8),
+                      Expanded(
+                        child: Text(
+                          'Warning: YOLO mode without Docker sandbox can be dangerous. '
+                          'Claude will have full access to your system.',
+                          style: TextStyle(
+                            color: Colors.red.shade700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const Gap(16),
+
+          // Docker Sandbox Section
+          _buildSectionCard(
+            title: 'Docker Sandbox',
+            subtitle: 'Run Claude in an isolated container',
+            icon: Icons.inventory_2,
+            iconColor: Colors.blue,
+            children: [
+              SwitchListTile(
+                title: const Text('Use Docker Sandbox'),
+                subtitle: const Text(
+                  'Execute Claude in a Docker container for isolation. '
+                  'Requires Docker to be installed and running.',
+                ),
+                value: execution.useDocker,
+                onChanged: (value) => _updateExecution(
+                  execution.copyWith(useDocker: value),
+                ),
+                activeColor: Colors.blue,
+              ),
+              if (execution.useDocker) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: TextField(
+                    controller: _dockerImageController,
+                    decoration: InputDecoration(
+                      labelText: 'Docker Image',
+                      hintText: 'anthropic/claude-code:latest',
+                      prefixIcon: const Icon(Icons.inventory_2),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onChanged: (value) => _updateExecution(
+                      execution.copyWith(dockerImage: value),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: DropdownButtonFormField<String>(
+                    value: execution.networkMode,
+                    decoration: InputDecoration(
+                      labelText: 'Network Mode',
+                      prefixIcon: const Icon(Icons.wifi),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'none',
+                        child: Text('None (most secure)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'bridge',
+                        child: Text('Bridge (limited network)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'host',
+                        child: Text('Host (full network access)'),
+                      ),
+                    ],
+                    onChanged: (value) => _updateExecution(
+                      execution.copyWith(networkMode: value ?? 'none'),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const Gap(16),
+
+          // MCP Configuration Section
+          _buildSectionCard(
+            title: 'MCP Configuration',
+            subtitle: 'Model Context Protocol settings',
+            icon: Icons.extension,
+            iconColor: Colors.purple,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  controller: _mcpPathController,
+                  decoration: InputDecoration(
+                    labelText: 'MCP Config Path',
+                    hintText: '/path/to/.mcp.json',
+                    prefixIcon: const Icon(Icons.file_present),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.folder_open),
+                      onPressed: _browseMcpConfig,
+                      tooltip: 'Browse',
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onChanged: (value) => _updateExecution(
+                    execution.copyWith(
+                      mcpConfigPath: value.isEmpty ? null : value,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Gap(16),
+
+          // Timeout Section
+          _buildSectionCard(
+            title: 'Execution Timeout',
+            subtitle: 'Maximum execution time',
+            icon: Icons.timer,
+            iconColor: Colors.teal,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          execution.timeoutSeconds == 0
+                              ? 'No timeout'
+                              : '${execution.timeoutSeconds ~/ 60} minutes',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          execution.timeoutSeconds == 0
+                              ? '∞'
+                              : '${execution.timeoutSeconds}s',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Gap(8),
+                    Slider(
+                      value: execution.timeoutSeconds.toDouble(),
+                      min: 0,
+                      max: 7200, // 2 hours
+                      divisions: 24,
+                      label: execution.timeoutSeconds == 0
+                          ? 'No timeout'
+                          : '${execution.timeoutSeconds ~/ 60}m',
+                      onChanged: (value) => _updateExecution(
+                        execution.copyWith(timeoutSeconds: value.toInt()),
+                      ),
+                    ),
+                    Text(
+                      'Set to 0 for no timeout limit',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.bgSecondary,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.bgTertiary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: iconColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 20),
+                ),
+                const Gap(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _updateExecution(ExecutionConfig execution) async {
+    final configAsync = ref.read(configProvider);
+    configAsync.whenData((config) async {
+      if (config != null) {
+        final newConfig = config.copyWith(execution: execution);
+        final storage = ref.read(jsonStorageProvider);
+        await storage.saveConfig(newConfig);
+        ref.invalidate(configProvider);
+      }
+    });
+  }
+
+  void _browseMcpConfig() {
+    // TODO: Implement file picker for MCP config
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('File picker not implemented yet')),
+    );
   }
 }
 
