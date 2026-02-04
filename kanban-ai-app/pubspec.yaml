@@ -49,6 +49,13 @@ dependencies:
   # HTTP client
   http: ^1.2.2
 
+  # WebSocket client
+  web_socket_channel: ^3.0.1
+
+  # Logging
+  logger: ^2.5.0
+  intl: ^0.20.0
+
   # Markdown rendering
   flutter_markdown: ^0.7.4+1
 
@@ -58,6 +65,10 @@ dependencies:
 
   # Desktop window management
   window_manager: ^0.4.3
+
+  # Terminal emulation
+  xterm: ^4.0.0
+  flutter_pty: ^0.4.2
 
 dev_dependencies:
   flutter_test:
